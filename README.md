@@ -1,33 +1,25 @@
-# Naghshino AI Company OS
+# نقشینو — فروشگاه محصولات شخصی‌سازی‌شده
 
-A Persian RTL prototype for an AI-operated company control room.
+نسخه آغازین تمیز فروشگاه فارسی با رابط راست‌چین و Cloudflare Pages Functions.
 
-## Current scope
-- CEO control-room dashboard
-- Six department roles: Finance, Marketing, Product & Sales, Operations, R&D, and Customer Support
-- Task queue and company strategy view
-- Human approval boundaries for sensitive actions
-- AI provider configuration placeholder
+## وضعیت فعلی
+- صفحه فروشگاه و فهرست ۱۱ گروه محصول تعریف‌شده آماده است.
+- فیلتر دسته‌بندی و سبد نمایشی سمت مرورگر کار می‌کند.
+- API سلامت و فهرست محصولات پیاده‌سازی شده است.
+- مهاجرت اولیه D1 برای محصولات، سفارش‌ها و گزارش رویداد آماده است.
+- **پرداخت، ثبت سفارش واقعی، پنل مدیریت و ورود مدیر عمداً فعال نیستند** تا اتصال دیتابیس و احراز هویت امن تکمیل شود.
 
-## Important status
-This repository currently contains a **front-end MVP/prototype**. The CEO and department agents are role definitions and UI demonstrations, not live autonomous AI agents. No model API is connected, no tasks are executed in the background, and task additions are session-only.
+## استقرار
+1. یک D1 database جدید مخصوص همین پروژه بسازید.
+2. شناسه واقعی آن را در `wrangler.toml` جایگزین مقدار نمونه کنید.
+3. migration را روی دیتابیس تازه اجرا کنید.
+4. پروژه Pages را به همین مخزن و شاخه متصل کنید؛ خروجی ریشه مخزن است.
+5. مسیرهای `/api/health` و `/api/products` را بررسی کنید.
 
-## Roadmap
-1. Add a secure backend and database.
-2. Add an AI provider adapter using server-side secrets (never expose API keys in browser code).
-3. Implement CEO orchestration and department agent workflows.
-4. Add task persistence, audit logs, budgets, and approval gates.
-5. Connect approved business tools and integrations.
-6. Add deployment and monitoring.
+## متغیرهای محرمانه
+هیچ توکن یا کلید محرمانه‌ای در کد یا مخزن قرار ندهید. توکن مدیر باید فقط به‌صورت Secret در محیط Production و Preview تنظیم شود و احراز هویت سمت سرور با مقایسه امن پیاده‌سازی شود.
 
-## Run locally
-Open `index.html` in a browser. No build step is required.
+## دامنه محصولات
+ماگ و لیوان، قاب گوشی، تقویم رومیزی، پازل، تابلو دیواری، ساک پارچه‌ای، خودکار، جاکارتی، جاکلیدی، تی‌شرت سفید و تی‌شرت مشکی.
 
-## Safety
-Require explicit owner approval before payments, publishing, deleting data, sending customer messages, or other irreversible/external actions.
-
-
-## Backend foundation
-A Node.js API foundation is included in `server/index.js` with persistent SQLite tasks, CEO task planning through a configured OpenAI-compatible API, department roles, approval requests, and audit events. See [Backend setup](docs/BACKEND.md).
-
-**The backend is not deployed by GitHub Pages.** It must be deployed separately to a trusted Node.js host with persistent storage and private environment secrets. The AI planner remains inactive until the owner configures a provider key and model on that host.
+این پروژه یک پایه قابل استقرار است، نه فروشگاه عملیاتی دارای پرداخت. قبل از فعال‌سازی فروش باید اتصال دیتابیس، احراز هویت، اعتبارسنجی سفارش، ضداسپم و درگاه پرداخت آزمایش شوند.
