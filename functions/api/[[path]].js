@@ -33,9 +33,17 @@ export async function onRequest(context) {
   if (!db) return json({ error: "database_not_bound", message: "Bind a D1 database as DB." }, 503);
   const path = url.pathname.replace(/^\/api\/?/, "");
   if (path === "health" && request.method === "GET") return json({
-    ok: true, service: "naghshino-company-os", aiConfigured: Boolean(env.AI)
+    ok: true,
+    service: "naghshino-company-os",
+    runtime: "cloudflare-pages-functions",
+    apiRevision: "auth-diagnostic-2026-11-28",
+    aiConfigured: Boolean(env.AI),
+    adminTokenConfigured: Boolean(String(env.ADMIN_TOKEN || "").trim()),
+    databaseConfigured: Boolean(env.DB)
   });
-  if (!authorized(request, env)) return json({ error: "unauthorized" }, 401);
+  const configuredToken = String(env.ADMIN_TOKEN || "").replace(/^Bearer\\s+/i, "").trim();
+  if (!configuredToken) return json({ error: "admin_token_not_configured", message: "ADMIN_TOKEN is not configured as a Pages project secret." }, 503);
+  if (!authorized(request, env)) return json({ error: "invalid_admin_token" }, 401);
   try {
     if (path === "agents" && request.method === "GET") return json({
       ceo: { id: "ceo", name: "مدیرعامل هوشمند", role: "برنامه‌ریزی و هماهنگی؛ پیشنهاد و تقسیم وظایف" },
