@@ -1,33 +1,44 @@
-# Architecture plan
+# معماری نقشینو
 
-## Product
-Naghshino AI Company OS: an owner-supervised multi-agent company workspace.
+## محصول
 
-## Roles
-- CEO orchestrator: converts owner goals into plans, delegates tasks, checks results, prepares daily reports.
-- Finance agent: budgets and financial analysis; read-only by default.
-- Marketing agent: audience research, campaign plans, content calendar.
-- Product & Sales agent: catalog, product research, sales funnel analysis.
-- Operations agent: SOPs, task tracking, quality checks.
-- R&D agent: competitor and technology research.
-- Customer Support agent: classifies requests and drafts replies; human approval before sending.
+نقشینو یک اتاق فرمان فارسی برای برنامه‌ریزی و مدیریت وظایف کسب‌وکار است. رابط کاربری و API روی Cloudflare Pages و داده‌ها روی Cloudflare D1 قرار دارند.
 
-## Execution lifecycle
-Owner goal -> CEO plan -> task records -> department agent -> review -> owner approval when required -> execution -> audit log -> CEO report.
+## اجزای سیستم
 
-## Required backend services
-- API server with authentication and role-based access control.
-- Relational database for users, tasks, agent runs, approvals, and audit events.
-- Model adapter with server-side API key storage.
-- Queue/worker for long-running agent jobs.
-- Tool adapters with least-privilege permissions.
-- Observability, retries, rate limits, and budget caps.
+- رابط کاربری راست‌چین: index.html
+- API: functions/api/[[path]].js
+- پایگاه داده: D1، binding با نام DB
+- موتور برنامه‌ریزی: Workers AI، binding با نام AI
+- احراز هویت مدیر: Secret سمت سرور با نام ADMIN_TOKEN
+- ثبت رویداد: جدول audit
 
-## Non-negotiable safeguards
-- No secrets in client-side code or public repository.
-- No autonomous payments, account changes, public publishing, destructive actions, or customer sends without explicit owner approval.
-- Every agent action must be attributable and logged.
-- The CEO may propose and delegate; it cannot grant itself new permissions.
+## واحدهای سازمانی
 
-## MVP boundary
-The current `index.html` is a static browser prototype. It does not implement the backend, persistent storage, or real AI calls.
+- مدیرعامل: تبدیل هدف مالک به برنامه و وظایف
+- مدیر مالی: بودجه و تحلیل مالی
+- مدیر بازاریابی: تحقیق مخاطب و برنامه کمپین
+- مدیر محصول و فروش: کاتالوگ و قیف فروش
+- مدیر عملیات: فرایند و کنترل کیفیت
+- مدیر تحقیق و توسعه: تحقیق بازار و فناوری
+- مدیر پشتیبانی: دسته‌بندی درخواست و پیش‌نویس پاسخ
+
+## چرخه کار
+
+هدف مالک → برنامه مدیرعامل → ثبت وظایف در D1 → پیگیری و بازبینی → تأیید مالک برای اقدامات حساس → گزارش رویدادها.
+
+## وضعیت قابلیت‌ها
+
+نسخه فعلی می‌تواند سلامت سرویس را بررسی کند، مدیر را احراز هویت کند، وظایف را در D1 ثبت و بخواند و با Workers AI برنامه اولیه تولید کند. این قابلیت‌ها به‌تنهایی به‌معنای اجرای عامل‌های خودمختار یا پردازش پس‌زمینه نیستند.
+
+## الزامات امنیتی
+
+- توکن و کلیدها فقط در Secrets سمت سرور نگهداری شوند.
+- توکن مدیر در مرورگر ذخیره دائمی نمی‌شود.
+- دسترسی‌ها حداقلی باشند.
+- هر تغییر مهم در audit ثبت شود.
+- پرداخت، انتشار عمومی، حذف داده، تغییر حساب و ارسال پیام مشتری فقط با تأیید صریح مالک انجام شود.
+
+## داده‌های Production
+
+بازسازی کد یا رابط نباید به حذف دیتابیس Production منجر شود. تغییر schema باید با migration افزایشی، قابل بازگشت و پس از پشتیبان‌گیری انجام شود.

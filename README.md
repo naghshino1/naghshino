@@ -1,33 +1,39 @@
-# Naghshino AI Company OS
+# نقشینو | Naghshino Company OS
 
-A Persian RTL prototype for an AI-operated company control room.
+اتاق فرمان فارسی و راست‌چین برای مدیریت برنامه‌ها، وظایف و واحدهای کسب‌وکار.
 
-## Current scope
-- CEO control-room dashboard
-- Six department roles: Finance, Marketing, Product & Sales, Operations, R&D, and Customer Support
-- Task queue and company strategy view
-- Human approval boundaries for sensitive actions
-- AI provider configuration placeholder
+## معماری استقرار
 
-## Important status
-This repository currently contains a **front-end MVP/prototype**. The CEO and department agents are role definitions and UI demonstrations, not live autonomous AI agents. No model API is connected, no tasks are executed in the background, and task additions are session-only.
+- رابط کاربری: index.html به‌صورت استاتیک روی Cloudflare Pages
+- API: Cloudflare Pages Functions در مسیر functions/api/[[path]].js
+- پایگاه داده: Cloudflare D1 با binding دقیق DB
+- هوش مصنوعی: Cloudflare Workers AI با binding دقیق AI
+- احراز هویت: مقدار محرمانه ADMIN_TOKEN در Cloudflare Pages؛ ارسال به API فقط با هدر Bearer
+- گزارش رویدادها: جدول audit در D1
 
-## Roadmap
-1. Add a secure backend and database.
-2. Add an AI provider adapter using server-side secrets (never expose API keys in browser code).
-3. Implement CEO orchestration and department agent workflows.
-4. Add task persistence, audit logs, budgets, and approval gates.
-5. Connect approved business tools and integrations.
-6. Add deployment and monitoring.
+## قابلیت‌های موجود
 
-## Run locally
-Open `index.html` in a browser. No build step is required.
+- داشبورد وضعیت سرویس‌ها
+- ورود مدیر و بررسی سلامت API
+- نمایش واحدهای سازمانی
+- ثبت و فهرست وظایف پایدار
+- برنامه‌ریزی مدیرعامل با Workers AI و ذخیره وظایف در D1
+- گزارش رویدادهای سیستمی از API
 
-## Safety
-Require explicit owner approval before payments, publishing, deleting data, sending customer messages, or other irreversible/external actions.
+## محدوده و ایمنی
 
+این نسخه برنامه‌ریزی و مدیریت وظایف را انجام می‌دهد؛ به‌معنای وجود عامل‌های خودمختارِ در حال اجرای پس‌زمینه نیست. پرداخت، انتشار عمومی، حذف داده، تغییر حساب و ارسال پیام مشتری بدون تأیید صریح مالک انجام نمی‌شود.
 
-## Backend foundation
-A Node.js API foundation is included in `server/index.js` with persistent SQLite tasks, CEO task planning through a configured OpenAI-compatible API, department roles, approval requests, and audit events. See [Backend setup](docs/BACKEND.md).
+توکن مدیر و هر راز دیگری نباید در HTML، JavaScript سمت مرورگر، مخزن Git یا localStorage قرار بگیرد. توکن در رابط فعلی فقط تا زمان باز بودن همان صفحه در حافظه باقی می‌ماند و پس از بارگذاری مجدد باید دوباره وارد شود.
 
-**The backend is not deployed by GitHub Pages.** It must be deployed separately to a trusted Node.js host with persistent storage and private environment secrets. The AI planner remains inactive until the owner configures a provider key and model on that host.
+## استقرار Cloudflare
+
+راهنمای دقیق در docs/CLOUDFLARE.md است. پروژه باید از ریشه مخزن به‌عنوان Cloudflare Pages متصل باشد. هر push به شاخه Production که در تنظیمات Pages تعیین شده، deployment جدید می‌سازد.
+
+## پایگاه داده
+
+طرح اولیه در migrations/0001_initial.sql است. این migration فقط جدول‌های لازم را با IF NOT EXISTS ایجاد می‌کند؛ برای بازسازی سایت نباید دیتابیس Production را حذف یا خالی کرد.
+
+## توسعه محلی
+
+نیازمند Node.js نسخه 20 یا بالاتر برای ابزارهای توسعه است. رابط استاتیک را می‌توان با یک وب‌سرور محلی اجرا کرد؛ API واقعی به bindingهای Cloudflare نیاز دارد.

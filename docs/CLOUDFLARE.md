@@ -1,25 +1,48 @@
-# Cloudflare Pages deployment
+# راهنمای Cloudflare Pages
 
-The static site is published from the repository root. The Pages Function in `functions/api/[[path]].js` adds an API at `/api/*`; it requires a Cloudflare D1 database binding named `DB`.
+## معماری مورد انتظار
 
-## One-time Cloudflare setup
+- پروژه Pages: naghshino
+- Build command: خالی (سایت استاتیک است)
+- Build output directory: ریشه مخزن، مطابق تنظیمات پروژه
+- Functions directory: functions/ (به‌صورت خودکار توسط Pages شناسایی می‌شود)
+- D1 binding: نام متغیر DB متصل به دیتابیس موجود naghshino-db
+- Workers AI binding: نام متغیر AI
+- Secret: ADMIN_TOKEN
 
-1. In Cloudflare Dashboard, open **Workers & Pages** and select the `naghshino` Pages project.
-2. Create a D1 database named `naghshino-db`.
-4. In the Pages project's **Settings → Functions → D1 database bindings**, bind variable name `DB` to that database.
-5. Add these server-side variables under **Settings → Variables and Secrets**:
-   - `ADMIN_TOKEN`: a long random secret (Secret).
-   - `AI_API_KEY`: optional model-provider key (Secret; required for real AI planning).
-   - `AI_MODEL`: exact model identifier supported by the provider.
-   - `AI_BASE_URL`: optional OpenAI-compatible API base URL; defaults to OpenAI.
-6. Open the D1 database's **Console** and run the SQL in `migrations/0001_initial.sql`.
-7. Trigger a new Pages deployment.
+## تنظیمات Production
 
-The API health check is `/api/health`. Authenticated endpoints use `Authorization: Bearer <ADMIN_TOKEN>`: `GET /api/agents`, `GET/POST /api/tasks`, `PATCH /api/tasks/:id`, `POST /api/ceo/plan`, and `GET /api/audit`.
+در Cloudflare Dashboard، پروژه Pages با نام naghshino را باز کن.
 
-## Important
+1. در Settings → Functions → D1 database bindings، متغیر DB را به دیتابیس موجود naghshino-db متصل کن.
+2. در Settings → Functions → Workers AI bindings، binding با نام دقیق AI را اضافه کن.
+3. در Settings → Variables and Secrets، مقدار ADMIN_TOKEN را به‌صورت Secret تنظیم کن.
+4. پس از هر تغییر binding یا secret، یک deployment جدید لازم است.
+5. از تب Deployments مطمئن شو آخرین commit روی Production منتشر شده است.
 
-- The Pages Function is a server-side API; do not put `ADMIN_TOKEN` or `AI_API_KEY` in HTML, browser storage, or Git.
-- A D1 database ID is specific to the Cloudflare account and must be supplied by the account owner. The placeholder in `wrangler.toml` must be replaced before Wrangler-based deployment/migrations.
-- AI planning is disabled until the owner configures a supported provider key and model. Hosting may be free within Cloudflare's current limits; model inference may cost money.
-- This is an MVP planning API, not a fully autonomous agent team. External actions remain out of scope and require explicit owner approval.
+مهم: مقدار Secret قابل خواندن مجدد از داشبورد نیست. اگر توکن گم شده، یک توکن تازه تولید و به‌عنوان Secret جایگزین کن؛ مقدار آن را در چت، HTML، Git یا localStorage قرار نده. رابط سایت توکن را فقط در حافظه همان نشست نگه می‌دارد.
+
+## Migration دیتابیس
+
+فایل migrations/0001_initial.sql طرح اولیه جدول‌های tasks و audit را ایجاد می‌کند. این migration از CREATE TABLE IF NOT EXISTS استفاده می‌کند. اگر دیتابیس Production قبلاً ساخته شده، آن را حذف نکن و برای بازسازی رابط کاربری دیتابیس را reset نکن.
+
+## API و آزمون سلامت
+
+- GET /api/health: سلامت API و وجود bindingها را بدون نیاز به ورود گزارش می‌کند.
+- GET /api/agents: واحدهای سازمانی؛ نیازمند Bearer token.
+- GET /api/tasks: فهرست وظایف؛ نیازمند Bearer token.
+- POST /api/tasks: ثبت وظیفه؛ نیازمند Bearer token.
+- PATCH /api/tasks/:id: تغییر وضعیت وظیفه؛ نیازمند Bearer token.
+- POST /api/ceo/plan: ساخت برنامه با Workers AI و ذخیره وظایف؛ نیازمند Bearer token.
+- GET /api/audit: گزارش رویدادها؛ نیازمند Bearer token.
+
+## مدل و هزینه
+
+API از binding داخلی Cloudflare Workers AI استفاده می‌کند و مدل پیش‌فرض @cf/meta/llama-3.1-8b-instruct است. سهمیه و هزینه تابع پلن و محدودیت‌های فعلی Cloudflare است.
+
+## مرزهای امنیتی
+
+- هیچ Secret در کد سمت مرورگر یا مخزن Git قرار نگیرد.
+- CORS به همان origin سایت محدود بماند.
+- عملیات مالی، انتشار عمومی، حذف اطلاعات و پیام به مشتری نیازمند تأیید صریح مالک است.
+- API برنامه و وظیفه ثبت می‌کند؛ اجرای خودکار بیرونی در این نسخه پیاده‌سازی نشده است.
