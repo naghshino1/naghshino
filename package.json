@@ -6,9 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node server/index.js",
-    "dev": "node --watch server/index.js",
-    "deploy:worker": "wrangler deploy",
-    "dev:worker": "wrangler dev"
+    "dev": "node --watch server/index.js"
   },
   "engines": {
     "node": ">=20"
@@ -20,7 +18,5 @@
     "express": "^4.21.2",
     "helmet": "^8.0.0"
   },
-  "devDependencies": {
-    "wrangler": "^4.0.0"
-  }
+  "devDependencies": {}
 }
