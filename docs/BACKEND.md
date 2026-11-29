@@ -6,7 +6,7 @@ Naghshino now uses Neon for hosting, authentication, and data access. Cloudflare
 
 - Dashboard: served as static HTML by Neon Function `naghshinoapi`.
 - Function URL: `https://br-twilight-lake-bhoir9ql-naghshinoapi.compute.c-10.eu-central-1.aws.neon.tech/`
-- Function runtime: Node.js 24; active deployment ID 3.
+- Function runtime: Node.js 24; active deployment ID 4.
 - Auth: Neon Managed Auth (Better Auth).
 - Auth base URL: `https://ep-rapid-mode-bht5dwmf.neonauth.c-10.eu-central-1.aws.neon.tech/naghshino/auth`
 - Database: Neon Postgres database `naghshino`.
