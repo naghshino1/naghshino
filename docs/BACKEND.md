@@ -1,43 +1,61 @@
 # Backend foundation
 
-## Active backend: Neon Functions + Neon Postgres
+## Current architecture
 
-Naghshino's API is deployed as a Neon Function on the existing Neon project, in the same Frankfurt region as the Postgres database.
+Naghshino is being moved away from Cloudflare to the existing Neon project in Frankfurt.
 
-- API source: `functions/naghshinoapi/index.mjs`
-- Function slug: `naghshinoapi`
-- Runtime: Node.js 24
-- Invocation URL: `https://br-twilight-lake-bhoir9ql-naghshinoapi.compute.c-10.eu-central-1.aws.neon.tech/`
-- Database: existing `naghshino` database; Neon injects the pooled `DATABASE_URL`.
-- Authentication: private `ADMIN_TOKEN` deployment environment variable.
+- Frontend: static Persian dashboard in `index.html`.
+- Frontend hosting: GitHub Pages workflow at `.github/workflows/deploy.yml`.
+- Authentication: Neon Managed Auth (Better Auth), email + password, OTP email verification.
+- Database: Neon Postgres database `naghshino`.
+- Browser data access: Neon Data API (PostgREST-compatible).
+- Owner identity: the owner account is provisioned in `neon_auth.user`; the browser checks that the signed-in email is the configured owner.
+- Authorization: PostgreSQL RLS is enabled on all six company tables. The authenticated role has CRUD grants, but policies permit access only to the owner UUID. Anonymous role has no table grants.
 
-## Deployment status
+## Neon endpoints
 
-The first deployment completed successfully in Neon (deployment ID 1). The public health endpoint is `/api/health`. The runtime deployment is confirmed; an external HTTP smoke test could not be completed from the development environment, so database connectivity should still be checked by opening that endpoint.
+- Auth base URL: `https://ep-rapid-mode-bht5dwmf.neonauth.c-10.eu-central-1.aws.neon.tech/naghshino/auth`
+- Data API URL: `https://ep-rapid-mode-bht5dwmf.apirest.c-10.eu-central-1.aws.neon.tech/naghshino/rest/v1`
+- Data API exposed schema: `public`
+- Allowed browser origin: `https://naghshino1.github.io`
 
-The private API token is stored as a Neon Function environment variable and is not committed to GitHub. Do not paste it into chat or commit it to the repository. Rotate it if it is exposed.
+Do not add database connection strings, Auth secrets, passwords, or bearer tokens to GitHub. The browser obtains a short-lived JWT from Neon Auth and sends it to the Data API; PostgreSQL enforces RLS.
 
-The source of truth for code remains GitHub. Changes to `functions/naghshinoapi/index.mjs` must be redeployed to Neon Functions; GitHub pushes do not automatically update the live function at this time.
+## Owner login setup
 
-## API surface
+The owner user has been created, but does not yet have a password. Open the dashboard, use **دریافت لینک تنظیم رمز**, and follow the email sent by Neon Auth. The dashboard implements the password-reset completion flow. Email verification is required before sign-in.
 
-- `GET /api/health` — public database health check.
-- `GET /api/agents` — enabled department roles (Bearer token).
-- `GET /api/tasks`, `POST /api/tasks`, `PATCH /api/tasks/:id` — task queue.
-- `POST /api/ceo/plan` — reserved; AI planning is not active yet.
+Neon Auth currently allows sign-up at the provider level. This does not grant company data access: RLS policies on every company table are restricted to the owner UUID. Do not relax those policies.
 
-All protected routes require `Authorization: Bearer <ADMIN_TOKEN>`. Payments, publishing, account changes, customer messages, and destructive operations must remain behind explicit owner approval.
+## Tables protected by RLS
 
-## Frontend and AI status
+- `agents`
+- `tasks`
+- `approvals`
+- `agent_runs`
+- `audit_events`
+- `company_settings`
 
-The API is deployed, but the existing dashboard has not yet been wired to this endpoint. AI planning is deliberately disabled until a zero-cost model and quota are verified. The API currently manages agents and tasks; it does not autonomously execute tasks or external actions.
+Each table has an owner-only `FOR ALL` policy using `auth.uid()`. Re-check policies and grants before exposing additional tables or roles through the Data API.
 
-## Local Node.js setup
+## Hosting status and one-time setup
 
-1. Install Node.js 20 or newer.
-2. Run `npm install`.
-3. Copy `.env.example` to `.env`.
-4. Set a long random `ADMIN_TOKEN`.
-5. Run `npm start`.
+GitHub Pages deployment is configured in the repository workflow. GitHub currently rejects automatic Pages enablement because the repository Actions token cannot create the Pages site. One-time owner action required:
 
-The legacy local Node.js + SQLite server remains available for development. No Cloudflare Worker is part of the active deployment.
+1. Open repository Settings → Pages.
+2. Under Build and deployment, select **GitHub Actions** as the source.
+3. Save. The next push should run the deployment workflow.
+
+Expected project URL: `https://naghshino1.github.io/naghshino/`.
+
+## AI and automation status
+
+CEO AI planning is not connected yet. The dashboard currently supports owner login and task/agent data access. It does not autonomously execute tasks or external actions. Payments, publishing, customer messages, account changes, and destructive operations must remain behind explicit owner approval.
+
+## Neon Function note
+
+A Neon Function named `naghshinoapi` was attempted, but its deployment failed because the direct ZIP bundle did not include the `@neondatabase/serverless` dependency. It is not the active API path and must not be described as healthy or used by the dashboard. The Data API is the current browser data path.
+
+## Legacy development files
+
+The old local Node.js + SQLite server and retired Cloudflare-specific files remain in the repository for reference only. They are not the active production backend. Do not restore the old Cloudflare Worker or token-in-browser flow.
