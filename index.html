@@ -87,7 +87,7 @@ window.requestPasswordReset=async function(){
   if(email.toLowerCase()!=="shop963.ir@gmail.com"){setStatus("فقط ایمیل مالک ثبت‌شده مجاز است.");return;}
   setStatus("در حال درخواست لینک تنظیم رمز...");
   try{
-    const response=await fetch(AUTH_URL+"/request-password-reset",{method:"POST",headers:{"content-type":"application/json"},credentials:"include",body:JSON.stringify({email,redirectTo:"https://naghshino1.github.io/naghshino/"})});
+    const response=await fetch(AUTH_URL+"/request-password-reset",{method:"POST",headers:{"content-type":"application/json"},credentials:"include",body:JSON.stringify({email,redirectTo:"https://br-twilight-lake-bhoir9ql-naghshinoapi.compute.c-10.eu-central-1.aws.neon.tech/"})});
     const result=await response.json().catch(()=>({}));
     if(!response.ok) throw new Error(result.message||"ارسال درخواست ناموفق بود");
     setStatus("اگر سرویس ایمیل درخواست را پذیرفته باشد، لینک تنظیم رمز به ایمیل مالک ارسال می‌شود. پوشه Spam را هم بررسی کن.");
