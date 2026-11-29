@@ -108,6 +108,38 @@ export async function onRequest(context) {
       await audit(db, "ceo.plan_created", { goal, taskIds: created.map(t => t.id) });
       return json({ summary: String(plan.summary || "برنامه اولیه ساخته شد."), tasks: created, execution: "not_started" }, 201);
     }
+    if (path === "approvals" && request.method === "GET") {
+      const { results } = await db.prepare(
+        "SELECT id,task_id,action,status,created_at,decided_at FROM approvals ORDER BY created_at DESC LIMIT 100"
+      ).all();
+      return json({ approvals: results });
+    }
+    if (path === "approvals" && request.method === "POST") {
+      const body = await request.json();
+      const taskId = String(body.task_id || "").trim();
+      const action = String(body.action || "").trim();
+      if (!taskId || !action || action.length > 500) return json({ error: "task_id_and_action_required" }, 400);
+      const task = await db.prepare("SELECT id FROM tasks WHERE id=?").bind(taskId).first();
+      if (!task) return json({ error: "task_not_found" }, 404);
+      const approvalId = id(), timestamp = now();
+      await db.prepare("INSERT INTO approvals(id,task_id,action,status,created_at) VALUES(?,?,?,?,?)")
+        .bind(approvalId, taskId, action, "pending", timestamp).run();
+      await audit(db, "approval.requested", { id: approvalId, taskId, action });
+      return json({ approval: { id: approvalId, task_id: taskId, action, status: "pending", created_at: timestamp } }, 201);
+    }
+    const approvalDecision = path.match(/^approvals\/([^/]+)\/decision$/);
+    if (approvalDecision && request.method === "POST") {
+      const body = await request.json();
+      const decision = body.decision;
+      if (!["approved", "rejected"].includes(decision)) return json({ error: "decision_must_be_approved_or_rejected" }, 400);
+      const timestamp = now();
+      const result = await db.prepare(
+        "UPDATE approvals SET status=?,decided_at=? WHERE id=? AND status='pending'"
+      ).bind(decision, timestamp, approvalDecision[1]).run();
+      if (!result.meta.changes) return json({ error: "pending_approval_not_found" }, 404);
+      await audit(db, "approval.decided", { id: approvalDecision[1], decision });
+      return json({ id: approvalDecision[1], status: decision, decided_at: timestamp });
+    }
     if (path === "audit" && request.method === "GET") {
       const { results } = await db.prepare("SELECT * FROM audit ORDER BY created_at DESC LIMIT 100").all();
       return json({ events: results });
