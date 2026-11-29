@@ -1,33 +1,29 @@
 # Backend foundation
 
-## Current architecture
+## Active architecture
 
-Naghshino is being moved away from Cloudflare to the existing Neon project in Frankfurt.
+Naghshino now uses Neon for hosting, authentication, and data access. Cloudflare is retired from the active path.
 
-- Frontend: static Persian dashboard in `index.html`.
-- Frontend hosting: GitHub Pages workflow at `.github/workflows/deploy.yml`.
-- Authentication: Neon Managed Auth (Better Auth), email + password, OTP email verification.
-- Database: Neon Postgres database `naghshino`.
-- Browser data access: Neon Data API (PostgREST-compatible).
-- Owner identity: the owner account is provisioned in `neon_auth.user`; the browser checks that the signed-in email is the configured owner.
-- Authorization: PostgreSQL RLS is enabled on all six company tables. The authenticated role has CRUD grants, but policies permit access only to the owner UUID. Anonymous role has no table grants.
-
-## Neon endpoints
-
+- Dashboard: served as static HTML by Neon Function `naghshinoapi`.
+- Function URL: `https://br-twilight-lake-bhoir9ql-naghshinoapi.compute.c-10.eu-central-1.aws.neon.tech/`
+- Function runtime: Node.js 24; active deployment ID 3.
+- Auth: Neon Managed Auth (Better Auth).
 - Auth base URL: `https://ep-rapid-mode-bht5dwmf.neonauth.c-10.eu-central-1.aws.neon.tech/naghshino/auth`
-- Data API URL: `https://ep-rapid-mode-bht5dwmf.apirest.c-10.eu-central-1.aws.neon.tech/naghshino/rest/v1`
-- Data API exposed schema: `public`
-- Allowed browser origin: `https://naghshino1.github.io`
+- Database: Neon Postgres database `naghshino`.
+- Data API: `https://ep-rapid-mode-bht5dwmf.apirest.c-10.eu-central-1.aws.neon.tech/naghshino/rest/v1`
+- Data API allowed origin: the Neon Function origin above.
 
-Do not add database connection strings, Auth secrets, passwords, or bearer tokens to GitHub. The browser obtains a short-lived JWT from Neon Auth and sends it to the Data API; PostgreSQL enforces RLS.
+The function serves `index.html` and a small `/api/health` endpoint. The dashboard uses Neon Auth to obtain a short-lived JWT and calls the Data API directly. The function itself does not contain a database password or an application admin token.
 
-## Owner login setup
+## Owner account
 
-The owner user has been created, but does not yet have a password. Open the dashboard, use **دریافت لینک تنظیم رمز**, and follow the email sent by Neon Auth. The dashboard implements the password-reset completion flow. Email verification is required before sign-in.
+The owner account was created in `neon_auth.user` for the email supplied by the owner. It currently has no password and has not yet completed email verification. The dashboard includes the password-reset request and completion flows. On first use, click **دریافت لینک تنظیم رمز**, follow the email, set a password, verify the email if prompted, then sign in.
 
-Neon Auth currently allows sign-up at the provider level. This does not grant company data access: RLS policies on every company table are restricted to the owner UUID. Do not relax those policies.
+Email/password authentication is enabled. Email verification is required and uses OTP. Neon shared email delivery is configured.
 
-## Tables protected by RLS
+## Database security
+
+The Data API exposes only the `public` schema. Anonymous users have no table grants. The authenticated role has CRUD grants on the six company tables, with Row-Level Security enabled on each:
 
 - `agents`
 - `tasks`
@@ -36,26 +32,23 @@ Neon Auth currently allows sign-up at the provider level. This does not grant co
 - `audit_events`
 - `company_settings`
 
-Each table has an owner-only `FOR ALL` policy using `auth.uid()`. Re-check policies and grants before exposing additional tables or roles through the Data API.
+Each table has one `FOR ALL` RLS policy that allows only the owner UUID. The policies use `auth.uid()`. Do not disable RLS, grant anonymous access, or add other owner IDs without an explicit owner decision.
 
-## Hosting status and one-time setup
+## Current dashboard features
 
-GitHub Pages deployment is configured in the repository workflow. GitHub currently rejects automatic Pages enablement because the repository Actions token cannot create the Pages site. One-time owner action required:
-
-1. Open repository Settings → Pages.
-2. Under Build and deployment, select **GitHub Actions** as the source.
-3. Save. The next push should run the deployment workflow.
-
-Expected project URL: `https://naghshino1.github.io/naghshino/`.
+- Owner login and session restoration.
+- Read enabled agents from Postgres.
+- Read and create tasks in Postgres.
+- Persian RTL dashboard and navigation.
 
 ## AI and automation status
 
-CEO AI planning is not connected yet. The dashboard currently supports owner login and task/agent data access. It does not autonomously execute tasks or external actions. Payments, publishing, customer messages, account changes, and destructive operations must remain behind explicit owner approval.
+CEO AI planning is not configured. Agent rows are role definitions, not autonomous workers. There is no background task runner, model connection, or external tool execution yet. Payments, public publishing, customer messages, account changes, and destructive operations must remain behind explicit owner approval.
 
-## Neon Function note
+## Deployment notes
 
-A Neon Function named `naghshinoapi` was attempted, but its deployment failed because the direct ZIP bundle did not include the `@neondatabase/serverless` dependency. It is not the active API path and must not be described as healthy or used by the dashboard. The Data API is the current browser data path.
+The active Neon Function serves the dashboard. When `index.html` changes, redeploy `naghshinoapi` with an archive containing both `index.mjs` and `index.html`. The current function bundle has no third-party npm dependencies.
 
-## Legacy development files
+The repository remains the source of truth. Keep all credentials out of GitHub. The earlier attempt to bundle `@neondatabase/serverless` into a Neon Function failed and is not used; the current function is a dependency-free static host, while Neon Data API handles database access.
 
-The old local Node.js + SQLite server and retired Cloudflare-specific files remain in the repository for reference only. They are not the active production backend. Do not restore the old Cloudflare Worker or token-in-browser flow.
+Legacy local Node.js + SQLite files remain for reference/development only. Cloudflare Worker, Cloudflare Pages Function, and GitHub Pages deployment files have been removed from the active repository path.
