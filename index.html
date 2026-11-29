@@ -120,7 +120,7 @@ window.newTask=async function(){
   if(!ownerSession){alert("ابتدا وارد حساب مالک شو.");navTo("settings");return;}
   const title=prompt("عنوان وظیفه جدید را بنویس:");
   if(!title||!title.trim())return;
-  const department=prompt("واحد مسئول: ceo, finance, marketing, operations, research, sales, support","ceo")||"ceo";
+  const department=prompt("واحد مسئول: executive, finance, marketing, operations, research, sales, support","executive")||"ceo";
   try{
     await dataRequest("tasks","select=*",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({title:title.trim(),department,created_by:"owner",priority:3,status:"pending"})});
     await loadTasks();alert("وظیفه در دیتابیس ثبت شد.");
