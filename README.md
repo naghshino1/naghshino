@@ -30,7 +30,7 @@ https://br-twilight-lake-bhoir9ql-naghshinoapi.compute.c-10.eu-central-1.aws.neo
 
 ## Owner account setup
 
-The owner account has been created in Neon Auth. It does not yet have a password. Open the live dashboard, go to Settings, click **دریافت لینک تنظیم رمز**, and follow the email instructions. Verify the email when prompted, then sign in.
+The owner account has been created in Neon Auth. It does not yet have a password. Open the live dashboard, go to Settings, click **دریافت لینک تنظیم رمز**, and follow the email instructions, set a password, then sign in.
 
 ## Source and deployment
 
