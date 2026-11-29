@@ -1,36 +1,36 @@
 # Backend foundation
 
-## Selected backend: Neon Functions + Neon Postgres
+## Active backend: Neon Functions + Neon Postgres
 
-Naghshino's API is moving to **Neon Functions**, deployed on the same Neon project and Frankfurt region as the existing Postgres database. This removes Cloudflare from the runtime architecture and avoids a second hosting account.
+Naghshino's API is deployed as a Neon Function on the existing Neon project, in the same Frankfurt region as the Postgres database.
 
 - API source: `functions/naghshinoapi/index.mjs`
 - Function slug: `naghshinoapi`
-- Database: existing `naghshino` database; Neon injects `DATABASE_URL` automatically.
-- Runtime: Node.js 24.
-- Deployment workflow: `.github/workflows/deploy-neon-function.yml`
+- Runtime: Node.js 24
+- Invocation URL: `https://br-twilight-lake-bhoir9ql-naghshinoapi.compute.c-10.eu-central-1.aws.neon.tech/`
+- Database: existing `naghshino` database; Neon injects the pooled `DATABASE_URL`.
+- Authentication: private `ADMIN_TOKEN` deployment environment variable.
 
-Neon Functions is included in Neon's Free plan with monthly allowances. Usage beyond free allowances may be billed, so usage must be monitored and the project must remain within the free limits for the zero-budget requirement.
+## Deployment status
 
-## One-time GitHub setup
+The first deployment completed successfully in Neon (deployment ID 1). The public health endpoint is `/api/health`. The runtime deployment is confirmed; an external HTTP smoke test could not be completed from the development environment, so database connectivity should still be checked by opening that endpoint.
 
-Add exactly two GitHub Actions repository secrets:
+The private API token is stored as a Neon Function environment variable and is not committed to GitHub. Do not paste it into chat or commit it to the repository. Rotate it if it is exposed.
 
-- `NEON_API_KEY` — preferably a project-scoped Neon API key with access to this project.
-- `ADMIN_TOKEN` — a long random bearer token used by the Naghshino API.
-
-Do not paste either value into chat or commit them to the repository. The workflow links the existing project and deploys the function when its source changes.
-
-After deployment, check the function's `/api/health` endpoint. Protected endpoints require `Authorization: Bearer <ADMIN_TOKEN>`.
+The source of truth for code remains GitHub. Changes to `functions/naghshinoapi/index.mjs` must be redeployed to Neon Functions; GitHub pushes do not automatically update the live function at this time.
 
 ## API surface
 
 - `GET /api/health` — public database health check.
 - `GET /api/agents` — enabled department roles (Bearer token).
 - `GET /api/tasks`, `POST /api/tasks`, `PATCH /api/tasks/:id` — task queue.
-- `POST /api/ceo/plan` — reserved; AI planning is not active until a zero-cost model and quota are verified.
+- `POST /api/ceo/plan` — reserved; AI planning is not active yet.
 
 All protected routes require `Authorization: Bearer <ADMIN_TOKEN>`. Payments, publishing, account changes, customer messages, and destructive operations must remain behind explicit owner approval.
+
+## Frontend and AI status
+
+The API is deployed, but the existing dashboard has not yet been wired to this endpoint. AI planning is deliberately disabled until a zero-cost model and quota are verified. The API currently manages agents and tasks; it does not autonomously execute tasks or external actions.
 
 ## Local Node.js setup
 
@@ -40,8 +40,4 @@ All protected routes require `Authorization: Bearer <ADMIN_TOKEN>`. Payments, pu
 4. Set a long random `ADMIN_TOKEN`.
 5. Run `npm start`.
 
-The legacy local Node.js + SQLite server remains available for development. The old Cloudflare Worker files are retained temporarily as migration history but are no longer the deployment target.
-
-## Deployment status
-
-The Neon Functions source and GitHub Actions workflow are committed. **The function is not yet deployed**: GitHub repository secrets are private settings that cannot be written through the available GitHub file tools. No Cloudflare Worker has been deployed and no paid service has been used.
+The legacy local Node.js + SQLite server remains available for development. No Cloudflare Worker is part of the active deployment.
