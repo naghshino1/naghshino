@@ -1,0 +1,51 @@
+name: Deploy Naghshino Neon Function
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "functions/naghshinoapi/**"
+      - ".github/workflows/deploy-neon-function.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: naghshino-neon-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate deployment secrets
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$NEON_API_KEY" || { echo "::error::Missing NEON_API_KEY"; exit 1; }
+          test -n "$ADMIN_TOKEN" || { echo "::error::Missing ADMIN_TOKEN"; exit 1; }
+
+      - name: Install Neon CLI
+        run: npm install --global neon@latest
+
+      - name: Link existing Neon project
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: neon link --yes --org-id org-wandering-water-12665107 --project-id lucky-recipe-31607653 --branch main
+
+      - name: Deploy API function
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+        run: neon functions deploy naghshinoapi --src functions/naghshinoapi/index.mjs --env "ADMIN_TOKEN=$ADMIN_TOKEN" --wait
