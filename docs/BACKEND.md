@@ -2,24 +2,21 @@
 
 ## Active architecture
 
-Naghshino now uses Neon for hosting, authentication, and data access. Cloudflare is retired from the active path.
+Naghshino uses Neon for dashboard hosting, authentication, and data access. Cloudflare is used only as an external inference API for Workers AI; no Cloudflare Worker or Pages hosting is active.
 
-- Dashboard: served as static HTML by Neon Function `naghshinoapi`.
+- Dashboard: static Persian RTL app served by Neon Function `naghshinoapi`.
 - Function URL: `https://br-twilight-lake-bhoir9ql-naghshinoapi.compute.c-10.eu-central-1.aws.neon.tech/`
-- Function runtime: Node.js 24; active deployment ID 4.
+- Function runtime: Node.js 24; active deployment ID 5.
 - Auth: Neon Managed Auth (Better Auth).
-- Auth base URL: `https://ep-rapid-mode-bht5dwmf.neonauth.c-10.eu-central-1.aws.neon.tech/naghshino/auth`
 - Database: Neon Postgres database `naghshino`.
-- Data API: `https://ep-rapid-mode-bht5dwmf.apirest.c-10.eu-central-1.aws.neon.tech/naghshino/rest/v1`
-- Data API allowed origin: the Neon Function origin above.
+- Data API: Neon Data API with short-lived owner JWTs.
+- AI provider: Cloudflare Workers AI REST API, model `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
 
-The function serves `index.html` and a small `/api/health` endpoint. The dashboard uses Neon Auth to obtain a short-lived JWT and calls the Data API directly. The function itself does not contain a database password or an application admin token.
+The function serves `index.html`, `/api/health`, and the authenticated `POST /api/ai/plan` endpoint. The AI endpoint verifies the supplied Neon JWT against the owner-only `agents` table before using the caller-supplied Cloudflare credential. Cloudflare credentials are passed per request from password-type fields and are not written to Postgres, GitHub, or browser storage. Do not log these values.
 
 ## Owner account
 
-The owner account was created in `neon_auth.user` for the email supplied by the owner. It currently has no password and has not yet completed email verification. The dashboard includes the password-reset request and completion flows. On first use, click **دریافت لینک تنظیم رمز**, follow the email, set a password, verify the email if prompted, then sign in.
-
-Email/password authentication is enabled. Neon shared email delivery is configured. Email verification is currently not required; the password-reset link is sent to the owner mailbox.
+The owner account was created in Neon Auth for the email supplied by the owner. The owner still needs to set its password through the dashboard's **دریافت لینک تنظیم رمز** flow. Email verification is currently not required. New sign-ups are disabled.
 
 ## Database security
 
@@ -32,23 +29,27 @@ The Data API exposes only the `public` schema. Anonymous users have no table gra
 - `audit_events`
 - `company_settings`
 
-Each table has one `FOR ALL` RLS policy that allows only the owner UUID. The policies use `auth.uid()`. Do not disable RLS, grant anonymous access, or add other owner IDs without an explicit owner decision.
+Each table has one `FOR ALL` RLS policy that allows only the owner UUID. The policies use `auth.uid()`. Do not disable RLS, grant anonymous access, or add other owner IDs.
 
 ## Current dashboard features
 
 - Owner login and session restoration.
 - Read enabled agents from Postgres.
 - Read and create tasks in Postgres.
-- Persian RTL dashboard and navigation.
+- CEO AI planning endpoint that converts a business goal into up to eight proposed tasks and stores them in Postgres.
+- CEO run record written to `agent_runs`.
+- Persian RTL responsive dashboard.
 
-## AI and automation status
+## AI setup and limits
 
-CEO AI planning is not configured. Agent rows are role definitions, not autonomous workers. There is no background task runner, model connection, or external tool execution yet. Payments, public publishing, customer messages, account changes, and destructive operations must remain behind explicit owner approval.
+The CEO AI route is implemented and deployed, but it cannot make a model request until the owner supplies a Cloudflare Account ID and Workers AI API Token in the dashboard Settings. Create the token in Cloudflare Dashboard → AI → Workers AI → Use REST API. Use the Workers AI API token template or a custom token with Workers AI Read and Workers AI Edit permissions. Never paste the token into chat or commit it to GitHub.
+
+Cloudflare documents a free allocation of 10,000 Neurons per day on Workers Free; requests beyond the daily free allocation fail unless the account is upgraded. Model access and limits can change, so monitor the Workers AI usage page. The AI route currently creates task proposals only; it does not execute external actions.
+
+The seven department records are role definitions, not always-on autonomous workers. There is not yet a background task runner. Payments, public publishing, customer messages, account changes, purchases, and destructive operations must remain behind explicit owner approval.
 
 ## Deployment notes
 
-The active Neon Function serves the dashboard. When `index.html` changes, redeploy `naghshinoapi` with an archive containing both `index.mjs` and `index.html`. The current function bundle has no third-party npm dependencies.
+When `index.html` or `functions/naghshinoapi/index.mjs` changes, redeploy `naghshinoapi` with an archive containing both files. The function has no third-party npm dependencies.
 
-The repository remains the source of truth. Keep all credentials out of GitHub. The earlier attempt to bundle `@neondatabase/serverless` into a Neon Function failed and is not used; the current function is a dependency-free static host, while Neon Data API handles database access.
-
-Legacy local Node.js + SQLite files remain for reference/development only. Cloudflare Worker, Cloudflare Pages Function, and GitHub Pages deployment files have been removed from the active repository path.
+Keep credentials out of GitHub. PostgreSQL RLS must remain enabled. Legacy local Node.js + SQLite files remain for reference/development only. Cloudflare Worker, Cloudflare Pages Function, and GitHub Pages hosting files are not part of the active deployment.
