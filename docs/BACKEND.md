@@ -10,11 +10,10 @@ Naghshino currently contains two backend paths:
 The workflow `.github/workflows/deploy-worker.yml` deploys the Worker on relevant pushes to `main`, or by manual dispatch. It requires these GitHub Actions repository secrets:
 
 - `CLOUDFLARE_API_TOKEN` — token permitted to deploy Workers and manage Worker secrets.
-- `CLOUDFLARE_ACCOUNT_ID` — the Cloudflare account ID.
 - `DATABASE_URL` — the Neon Postgres connection string for the existing `naghshino` database.
 - `ADMIN_TOKEN` — a long, random API bearer token.
 
-The workflow transfers `DATABASE_URL` and `ADMIN_TOKEN` to Cloudflare as Worker secrets before deploying. Never commit these values to the repository, put them in `wrangler.toml`, or expose them in frontend JavaScript.
+Set the non-secret `CLOUDFLARE_ACCOUNT_ID` as a GitHub Actions repository variable. The workflow transfers `DATABASE_URL` and `ADMIN_TOKEN` to Cloudflare as Worker secrets before deploying. Never commit these values to the repository, put them in `wrangler.toml`, or expose them in frontend JavaScript.
 
 After deployment, verify `/api/health` reports a successful database connection, then call protected endpoints with `Authorization: Bearer <ADMIN_TOKEN>`.
 
@@ -46,4 +45,4 @@ All protected routes require `Authorization: Bearer <ADMIN_TOKEN>`. Payments, pu
 
 ## Current deployment status
 
-The Worker source, Wrangler configuration, and GitHub Actions workflow are committed. This does **not** mean the Worker is deployed: deployment will remain pending until the four repository secrets above are configured and the workflow succeeds. No deployment or paid service is claimed by this document.
+The Worker source, Wrangler configuration, and GitHub Actions workflow are committed. This does **not** mean the Worker is deployed: deployment will remain pending until the three repository secrets and one repository variable are configured and the workflow succeeds. No deployment or paid service is claimed by this document.
