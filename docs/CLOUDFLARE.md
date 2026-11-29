@@ -9,9 +9,8 @@ The static site is published from the repository root. The Pages Function in `fu
 4. In the Pages project's **Settings → Functions → D1 database bindings**, bind variable name `DB` to that database.
 5. Add these server-side variables under **Settings → Variables and Secrets**:
    - `ADMIN_TOKEN`: a long random secret (Secret).
-   - `AI_API_KEY`: optional model-provider key (Secret; required for real AI planning).
-   - `AI_MODEL`: exact model identifier supported by the provider.
-   - `AI_BASE_URL`: optional OpenAI-compatible API base URL; defaults to OpenAI.
+   - `AI`: Workers AI binding (required for AI planning).
+   - `AI_MODEL`: optional Workers AI model identifier; defaults to `@cf/meta/llama-3.1-8b-instruct`.
 6. Open the D1 database's **Console** and run the SQL files in order: `migrations/0001_initial.sql`, then `migrations/0002_approvals.sql`.
 7. Trigger a new Pages deployment.
 
@@ -19,9 +18,10 @@ The API health check is `/api/health`. Authenticated endpoints use `Authorizatio
 
 ## Important
 
-- The Pages Function is a server-side API; do not put `ADMIN_TOKEN` or `AI_API_KEY` in HTML, browser storage, or Git.
+- The Pages Function is a server-side API; do not put `ADMIN_TOKEN` in HTML, browser storage, or Git.
+- Workers AI is accessed through the `AI` binding; no external model-provider API key is used by this implementation.
 - A D1 database ID is specific to the Cloudflare account and must be supplied by the account owner. The placeholder in `wrangler.toml` must be replaced before Wrangler-based deployment/migrations.
-- AI planning is disabled until the owner configures a supported provider key and model. Hosting may be free within Cloudflare's current limits; model inference may cost money.
+- AI planning is disabled until the owner configures the Workers AI binding. Check Cloudflare's current Workers AI quotas and pricing before relying on sustained usage.
 - The approval queue is persisted in D1. Only an authenticated owner token can create, review, approve, or reject approval requests.
 - Apply every migration exactly once and in numeric order before using endpoints that depend on its tables.
 - This is an MVP planning API, not a fully autonomous agent team. External actions remain out of scope and require explicit owner approval.
