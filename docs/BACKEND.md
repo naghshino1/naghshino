@@ -1,25 +1,36 @@
 # Backend foundation
 
-Naghshino currently contains two backend paths:
+## Selected backend: Neon Functions + Neon Postgres
 
-- **Cloudflare Worker + Neon (recommended zero-budget path):** `worker/index.js` exposes the API and stores company data in the existing Neon Postgres database. Deployment is configured through GitHub Actions.
-- **Legacy Node.js + SQLite:** `server/index.js` remains available for local development and deployments to a Node.js host with persistent disk.
+Naghshino's API is moving to **Neon Functions**, deployed on the same Neon project and Frankfurt region as the existing Postgres database. This removes Cloudflare from the runtime architecture and avoids a second hosting account.
 
-## Cloudflare Worker deployment
+- API source: `functions/naghshinoapi/index.mjs`
+- Function slug: `naghshinoapi`
+- Database: existing `naghshino` database; Neon injects `DATABASE_URL` automatically.
+- Runtime: Node.js 24.
+- Deployment workflow: `.github/workflows/deploy-neon-function.yml`
 
-The workflow `.github/workflows/deploy-worker.yml` deploys the Worker on relevant pushes to `main`, or by manual dispatch. It requires these GitHub Actions repository secrets:
+Neon Functions is included in Neon's Free plan with monthly allowances. Usage beyond free allowances may be billed, so usage must be monitored and the project must remain within the free limits for the zero-budget requirement.
 
-- `CLOUDFLARE_API_TOKEN` — token permitted to deploy Workers and manage Worker secrets.
-- `DATABASE_URL` — the Neon Postgres connection string for the existing `naghshino` database.
-- `ADMIN_TOKEN` — a long, random API bearer token.
+## One-time GitHub setup
 
-Set the non-secret `CLOUDFLARE_ACCOUNT_ID` as a GitHub Actions repository variable. The workflow transfers `DATABASE_URL` and `ADMIN_TOKEN` to Cloudflare as Worker secrets before deploying. Never commit these values to the repository, put them in `wrangler.toml`, or expose them in frontend JavaScript.
+Add exactly two GitHub Actions repository secrets:
 
-After deployment, verify `/api/health` reports a successful database connection, then call protected endpoints with `Authorization: Bearer <ADMIN_TOKEN>`.
+- `NEON_API_KEY` — preferably a project-scoped Neon API key with access to this project.
+- `ADMIN_TOKEN` — a long random bearer token used by the Naghshino API.
 
-### AI planning
+Do not paste either value into chat or commit them to the repository. The workflow links the existing project and deploys the function when its source changes.
 
-The Worker has a Cloudflare Workers AI binding named `AI`, but no model is selected in configuration yet. AI planning must not be described as active until a currently available model and its free quota are verified and `AI_MODEL` is configured. The CEO planner only proposes and saves tasks; it does not execute external actions.
+After deployment, check the function's `/api/health` endpoint. Protected endpoints require `Authorization: Bearer <ADMIN_TOKEN>`.
+
+## API surface
+
+- `GET /api/health` — public database health check.
+- `GET /api/agents` — enabled department roles (Bearer token).
+- `GET /api/tasks`, `POST /api/tasks`, `PATCH /api/tasks/:id` — task queue.
+- `POST /api/ceo/plan` — reserved; AI planning is not active until a zero-cost model and quota are verified.
+
+All protected routes require `Authorization: Bearer <ADMIN_TOKEN>`. Payments, publishing, account changes, customer messages, and destructive operations must remain behind explicit owner approval.
 
 ## Local Node.js setup
 
@@ -27,22 +38,10 @@ The Worker has a Cloudflare Workers AI binding named `AI`, but no model is selec
 2. Run `npm install`.
 3. Copy `.env.example` to `.env`.
 4. Set a long random `ADMIN_TOKEN`.
-5. To enable local AI planning, set `AI_API_KEY`, `AI_MODEL`, and optionally `AI_BASE_URL`.
-6. Run `npm start`.
+5. Run `npm start`.
 
-The Node server binds to `127.0.0.1` by default. Configure a trusted reverse proxy and HTTPS before remote access. Set `HOST=0.0.0.0` only behind an appropriately secured host/proxy.
+The legacy local Node.js + SQLite server remains available for development. The old Cloudflare Worker files are retained temporarily as migration history but are no longer the deployment target.
 
-## API surface
+## Deployment status
 
-- `GET /api/health` — public health and configuration status.
-- `GET /api/agents` — department roles (Bearer token).
-- `GET /api/tasks`, `POST /api/tasks`, `PATCH /api/tasks/:id` — task queue.
-- `POST /api/ceo/plan` — ask the configured model to propose and save tasks.
-- `POST /api/approvals`, `POST /api/approvals/:id/decision` — human approval queue (legacy Node API).
-- `GET /api/audit` — recent audit log (legacy Node API).
-
-All protected routes require `Authorization: Bearer <ADMIN_TOKEN>`. Payments, publishing, account changes, customer messages, and destructive operations must remain behind explicit owner approval.
-
-## Current deployment status
-
-The Worker source, Wrangler configuration, and GitHub Actions workflow are committed. This does **not** mean the Worker is deployed: deployment will remain pending until the three repository secrets and one repository variable are configured and the workflow succeeds. No deployment or paid service is claimed by this document.
+The Neon Functions source and GitHub Actions workflow are committed. **The function is not yet deployed**: GitHub repository secrets are private settings that cannot be written through the available GitHub file tools. No Cloudflare Worker has been deployed and no paid service has been used.
