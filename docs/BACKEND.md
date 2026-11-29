@@ -19,7 +19,7 @@ The function serves `index.html` and a small `/api/health` endpoint. The dashboa
 
 The owner account was created in `neon_auth.user` for the email supplied by the owner. It currently has no password and has not yet completed email verification. The dashboard includes the password-reset request and completion flows. On first use, click **دریافت لینک تنظیم رمز**, follow the email, set a password, verify the email if prompted, then sign in.
 
-Email/password authentication is enabled. Email verification is required and uses OTP. Neon shared email delivery is configured.
+Email/password authentication is enabled. Neon shared email delivery is configured. Email verification is currently not required; the password-reset link is sent to the owner mailbox.
 
 ## Database security
 
