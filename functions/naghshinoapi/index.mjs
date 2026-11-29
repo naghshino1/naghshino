@@ -12,7 +12,7 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 const sql = neon(process.env.DATABASE_URL);
 
 function authorized(request) {
-  const supplied = (request.headers.get('authorization') || '').replace(/^Bearer\\s+/i, '');
+  const supplied = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   const expected = process.env.ADMIN_TOKEN || '';
   if (!supplied || !expected) return false;
   const a = Buffer.from(supplied);
@@ -28,7 +28,7 @@ async function audit(event, entityType, entityId, details = {}) {
 async function handle(request) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   const url = new URL(request.url);
-  const path = url.pathname.replace(/^\\/api\\/?/, '');
+  const path = url.pathname.replace(/^\/api\/?/, '');
 
   if (path === 'health' && request.method === 'GET') {
     try {
@@ -66,7 +66,7 @@ async function handle(request) {
     return json({ task: rows[0] }, 201);
   }
 
-  const taskMatch = path.match(/^tasks\\/([0-9a-f-]+)$/i);
+  const taskMatch = path.match(/^tasks\/([0-9a-f-]+)$/i);
   if (taskMatch && request.method === 'PATCH') {
     const body = await request.json().catch(() => ({}));
     const status = String(body.status || '');
