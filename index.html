@@ -17,10 +17,21 @@
 <section class="view" id="settings"><h1>ورود امن مدیر نقشینو</h1><div class="card"><h2>حساب مالک شرکت</h2><p class="muted">ورود با ایمیل و رمز عبور؛ هیچ توکن مدیریتی در مرورگر یا فایل سایت ذخیره نمی‌شود.</p><label>ایمیل</label><input id="authEmail" class="field" type="email" autocomplete="username" value="Shop963.ir@gmail.com"><label>رمز عبور</label><input id="authPassword" class="field" type="password" autocomplete="current-password" placeholder="رمز عبور حساب"><div class="actions"><button class="btn" onclick="signInOwner()">ورود</button><button class="btn secondary" onclick="requestPasswordReset()">دریافت لینک تنظیم رمز</button><button class="btn secondary" onclick="signOutOwner()">خروج</button></div><label>رمز جدید (پس از باز کردن لینک ایمیل)</label><input id="newPassword" class="field" type="password" autocomplete="new-password" placeholder="حداقل ۸ کاراکتر"><button class="btn secondary" onclick="completePasswordReset()">ثبت رمز جدید</button><p id="authStatus" class="muted">برای اولین ورود، از «دریافت لینک تنظیم رمز» استفاده کن.</p><p id="sessionStatus" class="muted">وضعیت نشست: بررسی نشده</p></div></section>
 </main></div><footer>نقشینو · اتاق فرمان شرکت هوشمند · مدیریت شرکت مبتنی بر Neon Auth و Postgres</footer>
 <script type="module">
-import { createAuthClient } from "https://esm.sh/@neon/auth@latest";
 const AUTH_URL="https://ep-rapid-mode-bht5dwmf.neonauth.c-10.eu-central-1.aws.neon.tech/naghshino/auth";
 const DATA_API="https://ep-rapid-mode-bht5dwmf.apirest.c-10.eu-central-1.aws.neon.tech/naghshino/rest/v1";
-const auth=createAuthClient(AUTH_URL);
+async function authRequest(path,options={}){
+  const response=await fetch(AUTH_URL+path,{...options,credentials:"include",headers:{"content-type":"application/json",...(options.headers||{})}});
+  const body=await response.json().catch(()=>null);
+  if(!response.ok)return {data:null,error:{message:body?.message||body?.error||("HTTP "+response.status)}};
+  return {data:body,error:null};
+}
+const auth={
+  token:()=>authRequest("/token"),
+  signIn:{email:payload=>authRequest("/sign-in/email",{method:"POST",body:JSON.stringify(payload)})},
+  getSession:()=>authRequest("/get-session"),
+  signOut:()=>authRequest("/sign-out",{method:"POST"}),
+  resetPassword:payload=>authRequest("/reset-password",{method:"POST",body:JSON.stringify(payload)})
+};
 let accessToken="";
 let ownerSession=null;
 async function getToken(){
