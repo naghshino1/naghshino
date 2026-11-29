@@ -1,33 +1,45 @@
 # Naghshino AI Company OS
 
-A Persian RTL prototype for an AI-operated company control room.
+A Persian RTL, owner-supervised company control room.
 
-## Current scope
-- CEO control-room dashboard
-- Six department roles: Finance, Marketing, Product & Sales, Operations, R&D, and Customer Support
-- Task queue and company strategy view
-- Human approval boundaries for sensitive actions
-- AI provider configuration placeholder
+## Live architecture
 
-## Important status
-This repository currently contains a **front-end MVP/prototype**. The CEO and department agents are role definitions and UI demonstrations, not live autonomous AI agents. No model API is connected, no tasks are executed in the background, and task additions are session-only.
+- Dashboard hosting: Neon Functions (Node.js 24), in the same Frankfurt region as the database.
+- Authentication: Neon Managed Auth / Better Auth, email + password with OTP verification.
+- Database: Neon Postgres.
+- Browser data access: Neon Data API.
+- Security: PostgreSQL Row-Level Security on all six company tables; only the owner account can read or modify company data.
 
-## Roadmap
-1. Add a secure backend and database.
-2. Add an AI provider adapter using server-side secrets (never expose API keys in browser code).
-3. Implement CEO orchestration and department agent workflows.
-4. Add task persistence, audit logs, budgets, and approval gates.
-5. Connect approved business tools and integrations.
-6. Add deployment and monitoring.
+## Live dashboard
 
-## Run locally
-Open `index.html` in a browser. No build step is required.
+https://br-twilight-lake-bhoir9ql-naghshinoapi.compute.c-10.eu-central-1.aws.neon.tech/
+
+## Current capabilities
+
+- Owner login and session restoration.
+- Owner-only access to the seven seeded agents.
+- Read and create company tasks in Postgres.
+- Persian RTL responsive control-room UI.
+
+## Current limitations
+
+- CEO AI planning is not connected yet.
+- Department agents are defined in the database but do not run autonomously.
+- No background task runner, external integrations, or automatic publishing/payment actions are active.
+- Sensitive or irreversible actions must require explicit owner approval.
+
+## Owner account setup
+
+The owner account has been created in Neon Auth. It does not yet have a password. Open the live dashboard, go to Settings, click **دریافت لینک تنظیم رمز**, and follow the email instructions. Verify the email when prompted, then sign in.
+
+## Source and deployment
+
+- Dashboard source: `index.html`
+- Neon Function entry point: `functions/naghshinoapi/index.mjs`
+- Backend status and security details: [docs/BACKEND.md](docs/BACKEND.md)
+
+Changes to `index.html` must be redeployed to the Neon Function so the hosted page receives the new version. The retired Cloudflare Worker/Pages code and GitHub Pages workflow are not part of the active deployment.
 
 ## Safety
-Require explicit owner approval before payments, publishing, deleting data, sending customer messages, or other irreversible/external actions.
 
-
-## Backend foundation
-A Node.js API foundation is included in `server/index.js` with persistent SQLite tasks, CEO task planning through a configured OpenAI-compatible API, department roles, approval requests, and audit events. See [Backend setup](docs/BACKEND.md).
-
-**The backend is not deployed by GitHub Pages.** It must be deployed separately to a trusted Node.js host with persistent storage and private environment secrets. The AI planner remains inactive until the owner configures a provider key and model on that host.
+Never commit passwords, database connection strings, Auth secrets, or bearer tokens. PostgreSQL RLS must remain enabled on all company tables. Require explicit owner approval before payments, publishing, sending customer messages, account changes, or destructive operations.
