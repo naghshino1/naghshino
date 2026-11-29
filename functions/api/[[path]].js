@@ -36,12 +36,12 @@ export async function onRequest(context) {
     ok: true,
     service: "naghshino-company-os",
     runtime: "cloudflare-pages-functions",
-    apiRevision: "auth-diagnostic-2026-11-28",
+    apiRevision: "approval-integrated-2026-11-29",
     aiConfigured: Boolean(env.AI),
     adminTokenConfigured: Boolean(String(env.ADMIN_TOKEN || "").trim()),
     databaseConfigured: Boolean(env.DB)
   });
-  const configuredToken = String(env.ADMIN_TOKEN || "").replace(/^Bearer\\s+/i, "").trim();
+  const configuredToken = String(env.ADMIN_TOKEN || "").replace(/^Bearer\s+/i, "").trim();
   if (!configuredToken) return json({ error: "admin_token_not_configured", message: "ADMIN_TOKEN is not configured as a Pages project secret." }, 503);
   if (!authorized(request, env)) return json({ error: "invalid_admin_token" }, 401);
   try {
@@ -83,7 +83,7 @@ export async function onRequest(context) {
       let payload;
       try {
         payload = await env.AI.run(model, { temperature: 0.2, messages: [
-          { role: "system", content: 'You are the owner-supervised CEO planner of Naghshino. Return only JSON: {"summary":"...","tasks":[{"title":"...","department":"finance|marketing|sales|operations|research|support","description":"..."}]}. Create 3-8 practical tasks. Never claim to execute anything. Mark sensitive external actions as requiring owner approval.' },
+          { role: "system", content: 'You are the owner-supervised CEO planner of Naghshino. Return only JSON: {"summary":"...","tasks":[{"title":"...","department":"finance|marketing|sales|operations|research|support","description":"...","requires_approval":false}]}. Create 3-8 practical tasks. Set requires_approval=true when a task proposes a sensitive external action such as spending money, publishing publicly, deleting data, changing access, or making an irreversible change; otherwise false. Never claim to execute anything.' },
           { role: "user", content: goal }
         ] });
       } catch (error) {
@@ -96,17 +96,28 @@ export async function onRequest(context) {
       catch { return json({ error: "invalid_model_response" }, 502); }
       if (!Array.isArray(plan.tasks) || plan.tasks.length < 1 || plan.tasks.length > 8) return json({ error: "invalid_plan" }, 502);
       const created = [];
+      const approvalRequests = [];
       for (const item of plan.tasks) {
         const title = String(item.title || "").trim().slice(0, 180);
         if (!title) continue;
         const taskId = id(), timestamp = now();
+        const description = String(item.description || "").slice(0, 4000);
         const department = DEPARTMENTS.some(d => d.id === item.department) ? item.department : "research";
         await db.prepare("INSERT INTO tasks(id,title,description,department,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)")
-          .bind(taskId, title, String(item.description || "").slice(0, 4000), department, "pending", timestamp, timestamp).run();
-        created.push(await db.prepare("SELECT * FROM tasks WHERE id=?").bind(taskId).first());
+          .bind(taskId, title, description, department, "pending", timestamp, timestamp).run();
+        const task = await db.prepare("SELECT * FROM tasks WHERE id=?").bind(taskId).first();
+        created.push(task);
+        if (item.requires_approval === true) {
+          const approvalId = id();
+          const action = (title + (description ? " — " + description : "")).slice(0, 500);
+          await db.prepare("INSERT INTO approvals(id,task_id,action,status,created_at) VALUES(?,?,?,?,?)")
+            .bind(approvalId, taskId, action, "pending", timestamp).run();
+          approvalRequests.push({ id: approvalId, task_id: taskId, action, status: "pending", created_at: timestamp });
+          await audit(db, "approval.requested", { id: approvalId, taskId, action, source: "ceo.plan" });
+        }
       }
-      await audit(db, "ceo.plan_created", { goal, taskIds: created.map(t => t.id) });
-      return json({ summary: String(plan.summary || "برنامه اولیه ساخته شد."), tasks: created, execution: "not_started" }, 201);
+      await audit(db, "ceo.plan_created", { goal, taskIds: created.map(t => t.id), approvalIds: approvalRequests.map(a => a.id) });
+      return json({ summary: String(plan.summary || "برنامه اولیه ساخته شد."), tasks: created, approvals: approvalRequests, execution: "not_started" }, 201);
     }
     if (path === "approvals" && request.method === "GET") {
       const { results } = await db.prepare(
