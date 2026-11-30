@@ -12,7 +12,7 @@ Naghshino uses Neon for dashboard hosting, authentication, and data access. Clou
 - Data API: Neon Data API with short-lived owner JWTs.
 - AI provider: Cloudflare Workers AI REST API, model `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
 
-The function serves `index.html`, `/api/health`, and the authenticated `POST /api/ai/plan` endpoint. The AI endpoint verifies the supplied Neon JWT against the owner-only `agents` table before using the caller-supplied Cloudflare credential. Cloudflare credentials are passed per request from password-type fields and are not written to Postgres, GitHub, or browser storage. Do not log these values.
+The function serves `index.html`, `/api/health`, and the authenticated `POST /api/ai/plan` endpoint. The AI endpoint verifies the supplied Neon JWT against the owner-only `agents` table before calling Cloudflare Workers AI. The Cloudflare Account ID and API token are read only from Neon Function environment secrets (`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`); they are never sent to the browser, written to Postgres, or committed to GitHub. Do not log these values.
 
 ## Owner account
 
