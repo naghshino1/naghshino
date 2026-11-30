@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const DATA_API = "https://ep-rapid-mode-bht5dwmf.apirest.c-10.eu-central-1.aws.neon.tech/naghshino/rest/v1";
-const MODEL = "gpt-4.1-mini";
+const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -44,10 +44,13 @@ async function planWithAI(request) {
   try { body = await request.json(); } catch { return json({ error: "درخواست JSON معتبر نیست." }, 400); }
   const goal = typeof body.goal === "string" ? body.goal.trim() : "";
   if (!goal || goal.length > 5000) return json({ error: "هدف باید بین ۱ تا ۵۰۰۰ کاراکتر باشد." }, 400);
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return json({ error: "کلید OpenAI هنوز در محیط محرمانه سرور تنظیم نشده است." }, 503);
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+  if (!accountId || !apiToken) {
+    return json({ error: "موتور هوش مصنوعی رایگان هنوز فعال نشده است. شناسه حساب و توکن Workers AI را در Secrets تابع Neon تنظیم کن." }, 503);
+  }
 
-  // Verify the signed Neon session against the owner-only RLS table before using the supplied AI credential.
+  // Verify the signed Neon session against the owner-only RLS table before using the server-side AI credential.
   const agentsResponse = await dataRequest("agents", "select=id,name,department,role,instructions&enabled=eq.true&order=department.asc", sessionToken);
   if (!agentsResponse.ok) return json({ error: "احراز هویت مالک در دیتابیس رد شد؛ دوباره وارد شو." }, 401);
   const agents = await agentsResponse.json();
@@ -68,28 +71,33 @@ async function planWithAI(request) {
     JSON.stringify(agentBrief)
   ].join("\n");
 
-  const aiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" },
-    body: JSON.stringify({
-      model: MODEL,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: "هدف مالک شرکت:\\n" + goal }
-      ],
-      response_format: { type: "json_object" },
-      max_tokens: 1800,
-      temperature: 0.2
-    })
-  });
+  const aiResponse = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${MODEL}`,
+    {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + apiToken,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: "هدف مالک شرکت:\\n" + goal }
+        ],
+        response_format: { type: "json_object" },
+        max_tokens: 1800,
+        temperature: 0.2
+      })
+    }
+  );
   const aiBody = await aiResponse.json().catch(() => null);
-  if (!aiResponse.ok) {
-    const detail = aiBody?.error?.message || "خطای سرویس OpenAI";
-    return json({ error: "OpenAI پاسخ نداد: " + detail.slice(0, 500) }, 502);
+  if (!aiResponse.ok || aiBody?.success === false) {
+    const detail = aiBody?.errors?.[0]?.message || aiBody?.error?.message || "خطای Cloudflare Workers AI";
+    return json({ error: "موتور هوش مصنوعی پاسخ نداد: " + String(detail).slice(0, 500) }, 502);
   }
 
   let plan;
-  try { plan = parseModelJson(aiBody?.choices?.[0]?.message?.content); }
+  try { plan = parseModelJson(aiBody?.result?.response ?? aiBody?.choices?.[0]?.message?.content); }
   catch (error) { return json({ error: error.message }, 502); }
 
   const summary = typeof plan.summary === "string" ? plan.summary.slice(0, 3000) : "برنامه اولیه توسط مدیرعامل تولید شد.";
@@ -151,7 +159,7 @@ export default {
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
     }
     if (request.method === "GET" && url.pathname === "/api/health") {
-      return json({ ok: true, service: "naghshino-company-os", hosting: "neon-functions", runtime: "nodejs24", auth: "neon-managed-auth", dataApi: "enabled", ai: process.env.OPENAI_API_KEY ? "openai-configured" : "openai-key-missing" });
+      return json({ ok: true, service: "naghshino-company-os", hosting: "neon-functions", runtime: "nodejs24", auth: "neon-managed-auth", dataApi: "enabled", ai: process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN ? "cloudflare-workers-ai-configured" : "cloudflare-workers-ai-secrets-missing" });
     }
     if (url.pathname === "/api/ai/plan") return planWithAI(request);
     return json({ error: "not_found" }, 404);

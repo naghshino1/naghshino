@@ -12,7 +12,7 @@ Naghshino uses Neon for dashboard hosting, authentication, and data access. Clou
 - Data API: Neon Data API with short-lived owner JWTs.
 - AI provider: Cloudflare Workers AI REST API, model `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
 
-The function serves `index.html`, `/api/health`, and the authenticated `POST /api/ai/plan` endpoint. The AI endpoint verifies the supplied Neon JWT against the owner-only `agents` table before using the caller-supplied Cloudflare credential. Cloudflare credentials are passed per request from password-type fields and are not written to Postgres, GitHub, or browser storage. Do not log these values.
+The function serves `index.html`, `/api/health`, and the authenticated `POST /api/ai/plan` endpoint. The AI endpoint verifies the supplied Neon JWT against the owner-only `agents` table before calling Cloudflare Workers AI. The Cloudflare Account ID and API token are read only from Neon Function environment secrets (`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`); they are never sent to the browser, written to Postgres, or committed to GitHub. Do not log these values.
 
 ## Owner account
 
@@ -42,11 +42,20 @@ Each table has one `FOR ALL` RLS policy that allows only the owner UUID. The pol
 
 ## AI setup and limits
 
-The CEO AI route is implemented and deployed, but it cannot make a model request until the owner supplies a Cloudflare Account ID and Workers AI API Token in the dashboard Settings. Create the token in Cloudflare Dashboard → AI → Workers AI → Use REST API. Use the Workers AI API token template or a custom token with Workers AI Read and Workers AI Edit permissions. Never paste the token into chat or commit it to GitHub.
+This branch replaces the paid OpenAI inference call with Cloudflare Workers AI model `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. It does not require an OpenAI API key or a paid model subscription.
 
-Cloudflare documents a free allocation of 10,000 Neurons per day on Workers Free; requests beyond the daily free allocation fail unless the account is upgraded. Model access and limits can change, so monitor the Workers AI usage page. The AI route currently creates task proposals only; it does not execute external actions.
+Before AI planning can run after deployment, configure these secrets in the Neon Function environment for `naghshinoapi`:
 
-The seven department records are role definitions, not always-on autonomous workers. There is not yet a background task runner. Payments, public publishing, customer messages, account changes, purchases, and destructive operations must remain behind explicit owner approval.
+- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_API_TOKEN`
+
+Create the token in Cloudflare Dashboard → AI → Workers AI → Use REST API. Use the Workers AI API token template or a custom token with Workers AI Read and Workers AI Edit permissions. Never paste the token into chat or commit it to GitHub.
+
+Cloudflare documents a free allocation of 10,000 Neurons per day on Workers Free. Requests beyond the daily free allocation fail until the daily reset; this project must not automatically upgrade or enable paid billing. Model access and limits can change, so monitor the Workers AI usage page.
+
+**Deployment status:** these changes are staged on branch `zero-cost-cloudflare-ai`. The live Neon Function has not been redeployed by this change. The live dashboard will continue using its existing deployment until the branch is merged and the Neon Function is redeployed.
+
+The AI route creates task proposals only; it does not execute external actions. The seven department records are role definitions, not always-on background workers. There is not yet a background task runner. Payments, public publishing, customer messages, account changes, purchases, and destructive operations must remain behind explicit owner approval.
 
 ## Deployment notes
 

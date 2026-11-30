@@ -1,0 +1,31 @@
+name: Validate zero-cost AI migration
+
+on:
+  push:
+    branches:
+      - zero-cost-cloudflare-ai
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check backend syntax
+        run: node --check functions/naghshinoapi/index.mjs
+      - name: Ensure paid OpenAI inference was removed
+        run: |
+          if grep -nE 'api\.openai\.com|OPENAI_API_KEY|gpt-4\.1-mini' functions/naghshinoapi/index.mjs; then
+            echo "A paid OpenAI inference reference remains."
+            exit 1
+          fi
