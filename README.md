@@ -8,7 +8,7 @@ A Persian RTL, owner-supervised company control room.
 - Authentication: Neon Managed Auth / Better Auth.
 - Database: Neon Postgres with Row-Level Security on all six company tables.
 - Browser data access: Neon Data API with owner JWT.
-- AI inference: Cloudflare Workers AI REST API (external model API only; no Cloudflare hosting).
+- AI inference: Cloudflare Workers AI REST API using the free Workers allocation; no OpenAI API or paid model provider is required.
 
 ## Live dashboard
 
@@ -24,9 +24,16 @@ https://br-twilight-lake-bhoir9ql-naghshinoapi.compute.c-10.eu-central-1.aws.neo
 
 ## AI activation
 
-The AI route is deployed. To run it, the owner must add a Cloudflare Account ID and Workers AI API Token in the dashboard Settings. Create a token from Cloudflare Dashboard → AI → Workers AI → Use REST API, with Workers AI Read and Workers AI Edit permissions. Do not share the token in chat or commit it to the repository.
+The AI route uses Cloudflare Workers AI model `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. It does not call OpenAI and does not require a paid model subscription.
 
-Cloudflare currently documents 10,000 free Workers AI Neurons per day on Workers Free. Beyond that free allocation, requests fail unless the account is upgraded. See the [Workers AI pricing page](https://developers.cloudflare.com/workers-ai/platform/pricing/).
+Set these two secrets in the Neon Function environment for `naghshinoapi`:
+
+- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_API_TOKEN`
+
+Create a Cloudflare Workers AI API token from Cloudflare Dashboard → AI → Workers AI → Use REST API. The token needs Workers AI Read and Workers AI Edit permissions. Never paste the token into chat or commit it to GitHub.
+
+Cloudflare documents 10,000 free Workers AI Neurons per day on Workers Free. When the daily free allocation is reached, further requests fail until the daily reset; this project must not be upgraded automatically. See the [Workers AI pricing page](https://developers.cloudflare.com/workers-ai/platform/pricing/).
 
 ## Current limitations
 
