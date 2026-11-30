@@ -2,7 +2,7 @@
 
 A Persian RTL, owner-supervised company control room.
 
-## Live architecture
+## Zero-cost migration architecture (staged branch)
 
 - Dashboard hosting: Neon Functions (Node.js 24), Frankfurt region.
 - Authentication: Neon Managed Auth / Better Auth.
@@ -10,9 +10,11 @@ A Persian RTL, owner-supervised company control room.
 - Browser data access: Neon Data API with owner JWT.
 - AI inference: Cloudflare Workers AI REST API using the free Workers allocation; no OpenAI API or paid model provider is required.
 
-## Live dashboard
+## Existing live dashboard
 
 https://br-twilight-lake-bhoir9ql-naghshinoapi.compute.c-10.eu-central-1.aws.neon.tech/
+
+The zero-cost AI migration is staged on branch `zero-cost-cloudflare-ai`; the live Neon deployment has not yet been updated.
 
 ## Current capabilities
 
@@ -24,7 +26,7 @@ https://br-twilight-lake-bhoir9ql-naghshinoapi.compute.c-10.eu-central-1.aws.neo
 
 ## AI activation
 
-The AI route uses Cloudflare Workers AI model `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. It does not call OpenAI and does not require a paid model subscription.
+The staged AI route uses Cloudflare Workers AI model `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. It does not call OpenAI and does not require a paid model subscription.
 
 Set these two secrets in the Neon Function environment for `naghshinoapi`:
 
@@ -52,7 +54,7 @@ The owner account has been created in Neon Auth. Open the live dashboard, go to 
 - Neon Function entry point: `functions/naghshinoapi/index.mjs`
 - Backend details: [docs/BACKEND.md](docs/BACKEND.md)
 
-Changes to either deployed source file must be redeployed to the Neon Function. Cloudflare Worker/Pages hosting and GitHub Pages are not part of the active deployment.
+After merging the zero-cost branch, changes to either deployed source file must be redeployed to the Neon Function. Cloudflare Worker/Pages hosting and GitHub Pages are not part of the active deployment.
 
 ## Safety
 
