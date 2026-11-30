@@ -50,7 +50,7 @@ async function planWithAI(request) {
     return json({ error: "موتور هوش مصنوعی رایگان هنوز فعال نشده است. شناسه حساب و توکن Workers AI را در Secrets تابع Neon تنظیم کن." }, 503);
   }
 
-  // Verify the signed Neon session against the owner-only RLS table before using the supplied AI credential.
+  // Verify the signed Neon session against the owner-only RLS table before using the server-side AI credential.
   const agentsResponse = await dataRequest("agents", "select=id,name,department,role,instructions&enabled=eq.true&order=department.asc", sessionToken);
   if (!agentsResponse.ok) return json({ error: "احراز هویت مالک در دیتابیس رد شد؛ دوباره وارد شو." }, 401);
   const agents = await agentsResponse.json();
